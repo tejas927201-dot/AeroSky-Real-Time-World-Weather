@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AeroSky // Real-Time World Weather</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="style.css">
+    <!-- Main Application Logic -->
+    <script src="script.js" defer></script>
+</head>
+<body class="weather-default">
+    <!-- Dynamic Atmospheric Background Elements -->
+    <div id="bg-glow"></div>
+    <div id="weather-particles" class="particle-container"></div>
+
+    <!-- Main Container -->
+    <div class="app-container">
+        
+        <!-- Header -->
+        <header class="app-header glass-card">
+            <div class="brand">
+                <i data-lucide="cloud-sun" class="brand-icon"></i>
+                <div class="brand-text">
+                    <h1>AeroSky</h1>
+                    <span class="sub-text">Real-Time World Weather</span>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <!-- Date & Time Display -->
+                <div id="datetime-display" class="datetime-display">
+                    <span id="current-time">00:00:00</span>
+                    <span id="current-date">Loading date...</span>
+                </div>
+                
+                <!-- Unit Switcher -->
+                <div class="unit-toggle-container" title="Toggle temperature unit">
+                    <span class="unit-label">°C</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="unit-toggle">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <span class="unit-label">°F</span>
+                </div>
+
+                <!-- Theme Toggle -->
+                <button id="theme-toggle-btn" class="header-btn" title="Toggle Dark/Light Mode">
+                    <i data-lucide="sun" id="theme-icon-sun"></i>
+                    <i data-lucide="moon" id="theme-icon-moon" class="hidden"></i>
+                    <span class="btn-label">Theme</span>
+                </button>
+
+                <!-- API Key Config Button -->
+                <button id="api-config-btn" class="header-btn" title="API Settings">
+                    <i data-lucide="key-round"></i>
+                    <span class="btn-label">API Settings</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Layout Grid -->
+        <div class="main-layout">
+            
+            <!-- Left Panel: Search & Weather Details -->
+            <main class="content-panel">
+                <!-- Search bar & actions -->
+                <section class="search-section glass-card">
+                    <form id="search-form" class="search-form" onsubmit="event.preventDefault();">
+                        <div class="input-wrapper">
+                            <i data-lucide="search" class="search-icon"></i>
+                            <input type="text" id="search-input" placeholder="Search city (e.g. New York, Tokyo)..." autocomplete="off">
+                            
+                            <!-- Voice Search Button -->
+                            <button type="button" id="voice-search-btn" class="input-action-btn" title="Voice Search">
+                                <i data-lucide="mic"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="search-buttons">
+                            <button type="submit" id="search-btn" class="primary-btn">
+                                <span>Search</span>
+                            </button>
+                            <button type="button" id="locate-btn" class="secondary-btn" title="Detect Location">
+                                <i data-lucide="map-pin"></i>
+                                <span>Locate</span>
+                            </button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- Quick Error Alert -->
+                <div id="error-message" class="error-card glass-card hidden">
+                    <i data-lucide="alert-circle" class="error-icon"></i>
+                    <div class="error-content">
+                        <h4>Search Failed</h4>
+                        <p id="error-text">City not found. Please check spelling or verify API key.</p>
+                    </div>
+                    <button id="error-close-btn" class="close-btn">&times;</button>
+                </div>
+
+                <!-- Main Weather Status Card (Glassmorphic) -->
+                <section id="weather-main-card" class="weather-main glass-card">
+                    <div class="weather-main-layout">
+                        <!-- Left side of card: Big display -->
+                        <div class="weather-hero">
+                            <div class="location-header">
+                                <h2 id="city-name">Select a City</h2>
+                                <button id="favorite-btn" class="favorite-toggle-btn" title="Add to Favorites">
+                                    <i data-lucide="star" class="fav-icon"></i>
+                                </button>
+                            </div>
+                            
+                            <div class="weather-visual">
+                                <div class="weather-icon-wrapper">
+                                    <img id="weather-icon" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'><path d='M17.5 19A3.5 3.5 0 0 0 21 15.5c0-2.79-2.54-4.5-5-4.5-.42-1.89-1.72-3.13-4-3.5-3-.5-6 1.5-6 5.5A4 4 0 0 0 10 19Z'/></svg>" alt="Weather condition icon">
+                                </div>
+                                <div class="temp-display-container">
+                                    <span id="temp-display">--</span><span class="temp-unit">°C</span>
+                                </div>
+                            </div>
+                            
+                            <div class="weather-desc-container">
+                                <span id="weather-description" class="weather-desc">Enter a city to explore weather</span>
+                                <span id="feels-like-container" class="feels-like">Feels like: <strong id="feels-like-display">--</strong></span>
+                            </div>
+                        </div>
+
+                        <!-- Right side of card: Detailed grid stats -->
+                        <div class="weather-details-grid">
+                            <div class="detail-card">
+                                <div class="detail-icon"><i data-lucide="droplets"></i></div>
+                                <div class="detail-info">
+                                    <span class="detail-label">Humidity</span>
+                                    <span class="detail-value" id="humidity-val">--</span>
+                                </div>
+                            </div>
+                            <div class="detail-card">
+                                <div class="detail-icon"><i data-lucide="wind"></i></div>
+                                <div class="detail-info">
+                                    <span class="detail-label">Wind Speed</span>
+                                    <span class="detail-value" id="wind-speed-val">--</span>
+                                </div>
+                            </div>
+                            <div class="detail-card">
+                                <div class="detail-icon"><i data-lucide="compass"></i></div>
+                                <div class="detail-info">
+                                    <span class="detail-label">Wind Direction</span>
+                                    <span class="detail-value" id="wind-dir-val">--</span>
+                                </div>
+                            </div>
+                            <div class="detail-card">
+                                <div class="detail-icon"><i data-lucide="gauge"></i></div>
+                                <div class="detail-info">
+                                    <span class="detail-label">Pressure</span>
+                                    <span class="detail-value" id="pressure-val">--</span>
+                                </div>
+                            </div>
+                            <div class="detail-card">
+                                <div class="detail-icon"><i data-lucide="sunrise"></i></div>
+                                <div class="detail-info">
+                                    <span class="detail-label">Sunrise</span>
+                                    <span class="detail-value" id="sunrise-val">--</span>
+                                </div>
+                            </div>
+                            <div class="detail-card">
+                                <div class="detail-icon"><i data-lucide="sunset"></i></div>
+                                <div class="detail-info">
+                                    <span class="detail-label">Sunset</span>
+                                    <span class="detail-value" id="sunset-val">--</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 5-Day Forecast Grid Section -->
+                <section class="forecast-section glass-card">
+                    <h3>5-Day Forecast</h3>
+                    <div class="forecast-grid" id="forecast-container">
+                        <!-- Forecast items will be injected here dynamically -->
+                        <div class="forecast-placeholder">
+                            <i data-lucide="calendar"></i>
+                            <p>Forecast data will show here after searching</p>
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            <!-- Right Panel: Favorites & History Side Panel -->
+            <aside class="sidebar-panel">
+                <!-- Favorites Card -->
+                <div class="favorites-section glass-card">
+                    <div class="section-title-wrapper">
+                        <i data-lucide="star" class="section-icon fill-gold"></i>
+                        <h3>Favorite Cities</h3>
+                    </div>
+                    <ul id="favorites-list" class="sidebar-list">
+                        <!-- Favorites list items injected here -->
+                        <li class="empty-list-msg">No favorite cities saved</li>
+                    </ul>
+                </div>
+
+                <!-- Search History Card -->
+                <div class="history-section glass-card">
+                    <div class="section-title-wrapper">
+                        <i data-lucide="history" class="section-icon"></i>
+                        <h3>Recent Searches</h3>
+                        <button id="clear-history-btn" class="text-link-btn" title="Clear all history">Clear</button>
+                    </div>
+                    <ul id="history-list" class="sidebar-list">
+                        <!-- History list items injected here -->
+                        <li class="empty-list-msg">No search history</li>
+                    </ul>
+                </div>
+            </aside>
+            
+        </div>
+
+        <!-- Footer -->
+        <footer class="app-footer glass-card">
+            <p>&copy; 2026 AeroSky Weather. Built with modern web styling & OpenWeatherMap API.</p>
+        </footer>
+    </div>
+
+    <!-- API Key Settings Modal -->
+    <div id="api-modal" class="modal-overlay hidden">
+        <div class="modal-content glass-card animate-zoom">
+            <div class="modal-header">
+                <h3>OpenWeatherMap API Configuration</h3>
+                <button id="modal-close-btn" class="close-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>This weather application requires a free API key from OpenWeatherMap to fetch live data.</p>
+                <ol class="api-steps">
+                    <li>Go to <a href="https://openweathermap.org/" target="_blank" rel="noopener">openweathermap.org</a> and sign up for a free account.</li>
+                    <li>Generate an API key in your account page (usually activated in 10-20 minutes).</li>
+                    <li>Paste the generated 32-character key below:</li>
+                </ol>
+                
+                <div class="api-key-input-container">
+                    <label for="api-key-input">Your API Key:</label>
+                    <div class="input-wrapper">
+                        <i data-lucide="key" class="key-icon"></i>
+                        <input type="password" id="api-key-input" placeholder="e.g. 8a4d46db1d120a16bc..." autocomplete="off">
+                        <button type="button" id="toggle-key-visibility" class="input-action-btn" title="Toggle visibility">
+                            <i data-lucide="eye"></i>
+                            <i data-lucide="eye-off" class="hidden"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="modal-actions">
+                    <button id="save-api-key-btn" class="primary-btn">Save API Key</button>
+                    <button id="cancel-api-key-btn" class="secondary-btn">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Full-screen Loading Overlay -->
+    <div id="loader-overlay" class="loader-overlay hidden">
+        <div class="loader-content">
+            <div class="spinner"></div>
+            <p class="loader-text">Fetching current weather conditions...</p>
+        </div>
+    </div>
+
+    <!-- Speech Feedback Toast (Listening Indicator) -->
+    <div id="speech-toast" class="speech-toast hidden">
+        <div class="speech-toast-content glass-card">
+            <div class="pulse-mic-icon">
+                <i data-lucide="mic"></i>
+            </div>
+            <div class="speech-text-container">
+                <span class="speech-status">Listening...</span>
+                <span id="speech-transcript" class="speech-transcript">"Say a city name"</span>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
